@@ -46,6 +46,7 @@ import com.example.data.GoogleSignInButton
 import com.example.data.LocalProfileStore
 import com.example.data.attemptAutoSignIn
 import com.example.data.authStateFlow
+import com.example.data.isFirebaseAvailable
 import com.example.data.signOut
 import com.example.model.CatProfile
 import com.example.model.RoundPhase
@@ -65,12 +66,14 @@ import com.example.viewmodel.MatchMode
 import com.example.viewmodel.ProfileViewModel
 import com.example.viewmodel.UiState
 import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -141,18 +144,22 @@ class MainActivity : ComponentActivity() {
 fun CATchUPApp() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val firebaseEnabled = remember(context) { isFirebaseAvailable(context) }
     val credentialManager = remember(context) { CredentialManager.create(context) }
-    val auth = remember { Firebase.auth }
-    val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
+    val auth = remember(firebaseEnabled) { if (firebaseEnabled) Firebase.auth else null }
+    val authFlow = remember(auth) { auth?.authStateFlow() ?: flowOf<FirebaseUser?>(null) }
+    val currentUser by authFlow.collectAsStateWithLifecycle(initialValue = auth?.currentUser)
 
-    LaunchedEffect(Unit) {
-        attemptAutoSignIn(
-            context = context,
-            credentialManager = credentialManager,
-            onAuthSuccess = {},
-            onUnauthenticated = {},
-            scope = scope,
-        )
+    LaunchedEffect(firebaseEnabled) {
+        if (firebaseEnabled) {
+            attemptAutoSignIn(
+                context = context,
+                credentialManager = credentialManager,
+                onAuthSuccess = {},
+                onUnauthenticated = {},
+                scope = scope,
+            )
+        }
     }
 
     val user = currentUser
@@ -166,13 +173,13 @@ fun CATchUPApp() {
                 onSignOut = { signOut(credentialManager, scope) },
             )
         } else {
-            GuestPlayFlow()
+            GuestPlayFlow(cloudSyncAvailable = firebaseEnabled)
         }
     }
 }
 
 @Composable
-private fun GuestPlayFlow() {
+private fun GuestPlayFlow(cloudSyncAvailable: Boolean) {
     val guestViewModel: GuestProfileViewModel = viewModel(
         key = "guest_local",
         factory = viewModelFactory {
@@ -216,26 +223,34 @@ private fun GuestPlayFlow() {
             },
             text = {
                 Column {
-                    Text(
-                        text = "Sign in with Google to back up your custom cats and trophies across devices, or continue playing locally without an account.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(14.dp))
-                    GoogleSignInButton(
-                        onAuthSuccess = {
-                            signInError = null
-                            showGoogleSignInDialog = false
-                        },
-                        onAuthError = { msg -> signInError = msg },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    if (signInError != null) {
-                        Spacer(Modifier.height(8.dp))
+                    if (cloudSyncAvailable) {
                         Text(
-                            text = signInError.orEmpty(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = BerryCoral,
+                            text = "Sign in with Google to back up your custom cats and trophies across devices, or continue playing locally without an account.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        GoogleSignInButton(
+                            onAuthSuccess = {
+                                signInError = null
+                                showGoogleSignInDialog = false
+                            },
+                            onAuthError = { msg -> signInError = msg },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (signInError != null) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = signInError.orEmpty(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = BerryCoral,
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = "Cloud sync is disabled in this local build because google-services.json is not configured. Local Cat Studio and Wi-Fi multiplayer still work offline!",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }

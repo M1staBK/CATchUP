@@ -27,7 +27,7 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.RotateRight
+import androidx.compose.material.icons.automirrored.rounded.RotateRight
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -255,7 +255,7 @@ fun GameControlsHud(
                             contentColor = DeepPlumInk,
                         ),
                     ) {
-                        Icon(Icons.Rounded.RotateRight, contentDescription = "Rotate piece")
+                        Icon(Icons.AutoMirrored.Rounded.RotateRight, contentDescription = "Rotate piece")
                         Spacer(Modifier.width(6.dp))
                         Text("Rotate", style = MaterialTheme.typography.labelLarge)
                     }

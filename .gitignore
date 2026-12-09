@@ -18,3 +18,14 @@ local.properties
 debug.keystore
 .android-preview/
 *-debug.log
+.build-outputs/
+.aistudio/
+*.apk
+*.aab
+*.ap_
+*.dex
+build/
+app/build/
+google-services.json
+app/google-services.json
+.firebase/

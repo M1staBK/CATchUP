@@ -682,7 +682,7 @@ class GameMatchViewModel(
                         }
                     }
 
-                    else -> Unit
+                    RoundPhase.LOBBY, RoundPhase.MATCH_OVER -> Unit
                 }
 
                 stepParticles(dt)
