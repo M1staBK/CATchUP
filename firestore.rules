@@ -1,0 +1,184 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRoomCode(code) {
+      return code is string && code.size() == 6 && code.matches('^[A-Z0-9]{6}$');
+    }
+
+    function isValidHex(hex) {
+      return hex is string && hex.size() == 7 && hex.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.matchesPlayed is int && data.matchesPlayed >= 0 && data.matchesPlayed <= 1000000 &&
+             data.wins is int && data.wins >= 0 && data.wins <= 1000000 &&
+             data.totalCoins is int && data.totalCoins >= 0 && data.totalCoins <= 100000000 &&
+             data.trapKills is int && data.trapKills >= 0 && data.trapKills <= 10000000 &&
+             data.activeCatId is string && data.activeCatId.size() >= 1 && data.activeCatId.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCatProfile(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 30 &&
+             data.earType in ['CLASSIC', 'FOLDED', 'LYNX', 'CURL', 'LOAF'] &&
+             data.tailType in ['PLUME', 'BOBTAIL', 'WHIP', 'RINGED', 'BOLT'] &&
+             data.furPattern in ['SOLID', 'TUXEDO', 'CALICO', 'TABBY', 'SIAMESE', 'GALAXY'] &&
+             data.bodyShape in ['SLEEK', 'CHONK', 'LANKY', 'SMOL'] &&
+             isValidHex(data.primaryColorHex) &&
+             isValidHex(data.secondaryColorHex) &&
+             isValidHex(data.eyeColorHex) &&
+             data.outfitId in ['NONE', 'CROWN', 'GOGGLES', 'SCARF', 'FLOWER', 'CHEF_HAT', 'STAR_SHADES'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWifiRoom(data) {
+      return data.hostUserId is string && data.hostUserId.size() >= 1 && data.hostUserId.size() <= 128 &&
+             data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 40 &&
+             isValidRoomCode(data.roomCode) &&
+             data.hostIp is string && data.hostIp.size() >= 7 && data.hostIp.size() <= 45 &&
+             data.tcpPort is int && data.tcpPort >= 1024 && data.tcpPort <= 65535 &&
+             data.udpPort is int && data.udpPort >= 1024 && data.udpPort <= 65535 &&
+             data.stageId in ['YARN_MEADOW', 'NEON_PIPE_ROOFTOP', 'CLOUDY_MILKWAY'] &&
+             data.status in ['WAITING', 'IN_GAME', 'CLOSED'] &&
+             data.playerCount is int && data.playerCount >= 1 && data.playerCount <= 4 &&
+             data.maxPlayers is int && data.maxPlayers >= 2 && data.maxPlayers <= 4 &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 4 &&
+             data.memberUids[0] is string &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'matchesPlayed', 'wins',
+                         'totalCoins', 'trapKills', 'activeCatId', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'matchesPlayed', 'wins',
+                         'totalCoins', 'trapKills', 'activeCatId', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'matchesPlayed', 'wins', 'totalCoins',
+                         'trapKills', 'activeCatId', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /cats/{catId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(catId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(catId) &&
+                         incoming().keys().hasAll([
+                           'name', 'earType', 'tailType', 'furPattern', 'bodyShape',
+                           'primaryColorHex', 'secondaryColorHex', 'eyeColorHex',
+                           'outfitId', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'name', 'earType', 'tailType', 'furPattern', 'bodyShape',
+                           'primaryColorHex', 'secondaryColorHex', 'eyeColorHex',
+                           'outfitId', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCatProfile(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(catId) &&
+                         isValidCatProfile(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'earType', 'tailType', 'furPattern', 'bodyShape',
+                           'primaryColorHex', 'secondaryColorHex', 'eyeColorHex',
+                           'outfitId', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(catId);
+      }
+    }
+
+    match /wifiRooms/{roomCode} {
+      allow get: if isSignedIn() && isValidRoomCode(roomCode);
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isSignedIn() &&
+                       isValidRoomCode(roomCode) &&
+                       incoming().roomCode == roomCode &&
+                       incoming().hostUserId == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().keys().hasAll([
+                         'hostUserId', 'hostName', 'roomCode', 'hostIp',
+                         'tcpPort', 'udpPort', 'stageId', 'status',
+                         'playerCount', 'maxPlayers', 'memberUids',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'hostUserId', 'hostName', 'roomCode', 'hostIp',
+                         'tcpPort', 'udpPort', 'stageId', 'status',
+                         'playerCount', 'maxPlayers', 'memberUids',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidWifiRoom(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidRoomCode(roomCode) &&
+                       isValidWifiRoom(incoming()) &&
+                       existing().hostUserId == request.auth.uid &&
+                       existing().status != 'CLOSED' &&
+                       incoming().hostUserId == existing().hostUserId &&
+                       incoming().roomCode == existing().roomCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'hostName', 'hostIp', 'tcpPort', 'udpPort', 'stageId',
+                         'status', 'playerCount', 'maxPlayers', 'memberUids', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() &&
+                       isValidRoomCode(roomCode) &&
+                       existing().hostUserId == request.auth.uid;
+    }
+  }
+}

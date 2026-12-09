@@ -1,0 +1,223 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Player career statistics and active customized cat selection.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this profile."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display nickname shown in lobbies and scoreboards."
+        },
+        "matchesPlayed": {
+          "type": "integer",
+          "description": "Total completed matches."
+        },
+        "wins": {
+          "type": "integer",
+          "description": "Total first-place match victories."
+        },
+        "totalCoins": {
+          "type": "integer",
+          "description": "Lifetime coins collected across races."
+        },
+        "trapKills": {
+          "type": "integer",
+          "description": "Lifetime rival cats knocked out by player traps."
+        },
+        "activeCatId": {
+          "type": "string",
+          "description": "Document ID of the currently equipped CatProfile."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "matchesPlayed",
+        "wins",
+        "totalCoins",
+        "trapKills",
+        "activeCatId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CatProfile": {
+      "title": "CatProfile",
+      "description": "Modular custom cat avatar loadout with ears, tail, fur pattern, body shape, colors, and Wonder outfit.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Custom cat name."
+        },
+        "earType": {
+          "type": "string",
+          "enum": ["CLASSIC", "FOLDED", "LYNX", "CURL", "LOAF"],
+          "description": "Selected ear silhouette."
+        },
+        "tailType": {
+          "type": "string",
+          "enum": ["PLUME", "BOBTAIL", "WHIP", "RINGED", "BOLT"],
+          "description": "Selected tail silhouette."
+        },
+        "furPattern": {
+          "type": "string",
+          "enum": ["SOLID", "TUXEDO", "CALICO", "TABBY", "SIAMESE", "GALAXY"],
+          "description": "Selected coat pattern."
+        },
+        "bodyShape": {
+          "type": "string",
+          "enum": ["SLEEK", "CHONK", "LANKY", "SMOL"],
+          "description": "Selected cat body proportions."
+        },
+        "primaryColorHex": {
+          "type": "string",
+          "description": "Primary coat hex color (#RRGGBB)."
+        },
+        "secondaryColorHex": {
+          "type": "string",
+          "description": "Secondary marking/accent hex color (#RRGGBB)."
+        },
+        "eyeColorHex": {
+          "type": "string",
+          "description": "Iris hex color (#RRGGBB)."
+        },
+        "outfitId": {
+          "type": "string",
+          "enum": ["NONE", "CROWN", "GOGGLES", "SCARF", "FLOWER", "CHEF_HAT", "STAR_SHADES"],
+          "description": "Equipped Wonder-style accessory."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "name",
+        "earType",
+        "tailType",
+        "furPattern",
+        "bodyShape",
+        "primaryColorHex",
+        "secondaryColorHex",
+        "eyeColorHex",
+        "outfitId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WifiRoom": {
+      "title": "WifiRoom",
+      "description": "Wi-Fi room code beacon pointing peers on the same Wi-Fi network to the host TCP/UDP socket endpoints.",
+      "type": "object",
+      "properties": {
+        "hostUserId": {
+          "type": "string",
+          "description": "Authenticated UID of the lobby host."
+        },
+        "hostName": {
+          "type": "string",
+          "description": "Host player display name."
+        },
+        "roomCode": {
+          "type": "string",
+          "description": "6-character uppercase alphanumeric room code."
+        },
+        "hostIp": {
+          "type": "string",
+          "description": "Local Wi-Fi IPv4 address of the host device."
+        },
+        "tcpPort": {
+          "type": "integer",
+          "description": "Host TCP control channel port."
+        },
+        "udpPort": {
+          "type": "integer",
+          "description": "Host UDP real-time physics broadcast port."
+        },
+        "stageId": {
+          "type": "string",
+          "enum": ["YARN_MEADOW", "NEON_PIPE_ROOFTOP", "CLOUDY_MILKWAY"],
+          "description": "Selected game stage."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["WAITING", "IN_GAME", "CLOSED"],
+          "description": "Current lobby lifecycle state."
+        },
+        "playerCount": {
+          "type": "integer",
+          "description": "Current number of players in lobby."
+        },
+        "maxPlayers": {
+          "type": "integer",
+          "description": "Maximum allowed players (2 to 4)."
+        },
+        "memberUids": {
+          "type": "string",
+          "description": "Bounded array of participant UIDs (max 4)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "hostUserId",
+        "hostName",
+        "roomCode",
+        "hostIp",
+        "tcpPort",
+        "udpPort",
+        "stageId",
+        "status",
+        "playerCount",
+        "maxPlayers",
+        "memberUids",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user career profile and active cat loadout reference."
+    },
+    "/users/{userId}/cats/{catId}": {
+      "schema": { "$ref": "#/entities/CatProfile" },
+      "description": "User-owned modular cat customization loadouts."
+    },
+    "/wifiRooms/{roomCode}": {
+      "schema": { "$ref": "#/entities/WifiRoom" },
+      "description": "Host-owned Wi-Fi room code registry for joining via 6-char room code."
+    }
+  }
+}

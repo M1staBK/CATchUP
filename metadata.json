@@ -1,0 +1,6 @@
+{
+  "name": "CATchUP!",
+  "description": "Multiplayer Wi-Fi party platformer with customizable cats, trap-building Party Box rounds, and Wonder-inspired worlds.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
